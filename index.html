@@ -1,0 +1,442 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CLIP 3D Explorer — arXiv:2103.00020</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <a class="brand" href="#top">
+        <span class="brand-cube" aria-hidden="true"></span>
+        <div>
+          <span class="brand-title">CLIP · 3D Architecture Explorer</span>
+          <span class="brand-sub">Reference: arXiv:2103.00020 (Radford et al., OpenAI)</span>
+        </div>
+      </a>
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#playground">3D Pipeline</a>
+        <a href="#compare">Compare Pairs</a>
+        <a href="#paper">Paper &amp; Math</a>
+        <a href="#benchmarks">Results &amp; Robustness</a>
+        <a href="#quiz">Quiz</a>
+        <a class="nav-pill" href="https://arxiv.org/pdf/2103.00020" target="_blank" rel="noopener">PDF Paper ↗</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero -->
+    <section class="hero">
+      <div class="container hero-grid">
+        <div>
+          <div class="eyebrow">Interactive 3D Explainer · OpenAI (ICML 2021)</div>
+          <h1>Learning Transferable Visual Models From <span>Natural Language</span></h1>
+          <p class="hero-lead">
+            Explore how <strong>CLIP</strong> (Contrastive Language–Image Pre-training) jointly trains an image encoder
+            and a text encoder on <strong>400M WebImageText</strong> pairs using symmetric cross-entropy—enabling
+            <strong>zero-shot image classification</strong> via natural language prompts without task-specific fine-tuning.
+          </p>
+          <div class="hero-actions">
+            <a class="btn btn-primary" href="#playground">Launch 3D Walkthrough ↓</a>
+            <a class="btn btn-ghost" href="#compare">Compare Image–Text Pairs</a>
+          </div>
+        </div>
+        <div class="hero-stats">
+          <div class="stat-card">
+            <div class="stat-val">400M</div>
+            <div class="stat-lbl">WebImageText (WIT)</div>
+            <div class="stat-note">Internet (image, text) pairs</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">76.2%</div>
+            <div class="stat-lbl">ImageNet Zero-Shot</div>
+            <div class="stat-note">ViT-L/14@336px (matches ResNet-50)</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">32,768</div>
+            <div class="stat-lbl">Contrastive Batch Size</div>
+            <div class="stat-note">1 positive vs. 32,767 negatives/step</div>
+          </div>
+          <div class="stat-card">
+            <div class="stat-val">80 Prompts</div>
+            <div class="stat-lbl">Prompt Ensembling</div>
+            <div class="stat-note">"a photo of a {object}." templates</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 3D Interactive Playground -->
+    <section id="playground" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Interactive 3D CLIP Dual-Encoder Pipeline</h2>
+            <p>Drag to orbit 360° · Scroll to zoom · Click any <strong>3D Image</strong>, <strong>Caption</strong>, or <strong>Matrix Bar</strong> to trace symmetric Softmax alignment.</p>
+          </div>
+          <div class="head-tools">
+            <label class="btn btn-outline btn-sm upload-btn" for="upload-input">+ Upload Image</label>
+            <input id="upload-input" type="file" accept="image/*" hidden />
+          </div>
+        </div>
+
+        <!-- Custom Text Input & Pair Generator Workbench -->
+        <div class="custom-workbench">
+          <form id="custom-text-form" class="workbench-row">
+            <div class="workbench-input-wrap">
+              <label class="workbench-label" for="custom-text-input">Customize Text Input (CLIP Text Tower / Generator):</label>
+              <input id="custom-text-input" type="text" placeholder="Type any text (e.g. a golden dog running on green grass at sunset)..." maxlength="90" />
+            </div>
+            <div class="workbench-actions">
+              <button id="btn-gen-pair" class="btn btn-primary btn-sm" type="submit">✦ Generate 3D Pair</button>
+              <button id="btn-update-caption" class="btn btn-outline btn-sm" type="button">↻ Update Active T₁</button>
+              <button id="btn-add-prompt" class="btn btn-ghost btn-sm" type="button">+ Zero-Shot Prompt</button>
+            </div>
+          </form>
+          <div class="workbench-footer">
+            <div class="quick-presets">
+              <span class="quick-lbl">Try text:</span>
+              <button class="quick-chip" type="button" data-text="a golden dog running on green grass">golden dog on grass</button>
+              <button class="quick-chip" type="button" data-text="a blue sports car under neon night sky">neon night sports car</button>
+              <button class="quick-chip" type="button" data-text="a red sailboat cruising at golden sunset">sunset sailboat</button>
+              <button class="quick-chip" type="button" data-text="a steaming latte cup on wooden table">steaming latte cup</button>
+              <button class="quick-chip" type="button" data-text="a snow mountain peak under starry night">starry snow mountain</button>
+            </div>
+            <div id="custom-text-status" class="workbench-status">Ready — generate a new (Image, Text) pair, update active Tⱼ, or test a zero-shot prompt.</div>
+          </div>
+        </div>
+
+        <div class="pair-bar" id="pair-bar" role="listbox" aria-label="Active CLIP Batch"></div>
+
+        <div class="workspace-grid">
+          <div class="viewport-card">
+            <div class="viewport-toolbar">
+              <div class="cam-pills">
+                <button class="pill active" data-cam="overview" type="button">Isometric</button>
+                <button class="pill" data-cam="vision" type="button">Vision Tower</button>
+                <button class="pill" data-cam="text" type="button">Text Tower</button>
+                <button class="pill" data-cam="matrix" type="button">N×N Matrix</button>
+                <button class="pill" data-cam="top" type="button">Top-Down</button>
+                <button class="pill" id="btn-autorotate" type="button">Auto-Orbit: Off</button>
+              </div>
+              <div class="sim-controls">
+                <label class="compare-picker" style="padding:4px 8px; border-radius:8px; font-size:0.75rem;">
+                  <span>Backbone:</span>
+                  <select id="select-backbone" style="padding:2px 6px; font-size:0.75rem;">
+                    <option value="ResNet-50">ResNet-50 (59.6%)</option>
+                    <option value="ViT-B/32">ViT-B/32 (63.3%)</option>
+                    <option value="ViT-B/16">ViT-B/16 (68.3%)</option>
+                    <option value="ViT-L/14@336px" selected>ViT-L/14@336px (76.2%)</option>
+                  </select>
+                </label>
+                <label class="slider-pill">
+                  <span>1/τ=<strong id="val-temp">12</strong></span>
+                  <input id="slider-temp" type="range" min="4" max="24" step="1" value="12" />
+                </label>
+              </div>
+            </div>
+
+            <div class="canvas-stage">
+              <canvas id="clip-3d-canvas"></canvas>
+              <div class="canvas-badge">
+                Backbone: <strong id="badge-backbone">ViT-L/14@336px</strong> · Pair: <strong id="badge-pair">(I₁, T₁) Match</strong>
+              </div>
+            </div>
+
+            <div class="walkthrough-bar">
+              <div class="wt-controls">
+                <button id="btn-prev-step" class="btn-icon" type="button" title="Previous Stage">◀</button>
+                <button id="btn-play-tour" class="btn btn-primary btn-sm" type="button">▶ Auto Tour</button>
+                <button id="btn-next-step" class="btn-icon" type="button" title="Next Stage">▶</button>
+              </div>
+              <div class="step-pills" id="step-pills"></div>
+            </div>
+
+            <div class="stage-detail-box" id="stage-detail-box"></div>
+          </div>
+
+          <aside class="inspector-col">
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Pair &amp; Softmax Inspector</h3>
+                <span class="tag-pill" id="insp-match-badge">Positive Pair (i = j)</span>
+              </div>
+
+              <div class="pair-preview-row">
+                <canvas id="insp-img-preview" width="76" height="76"></canvas>
+                <div class="pair-meta">
+                  <div class="insp-title" id="insp-title">I₁ × T₁ · Tabby Cat</div>
+                  <div class="insp-sub" id="insp-caption">"a close-up photo of a tabby cat with green eyes"</div>
+                  <div class="metric-chips" id="insp-chips"></div>
+                </div>
+              </div>
+
+              <div class="sub-block">
+                <div class="sub-label">Text Tower Tokens ([SOS] → Causal Transformer → [EOS])</div>
+                <div class="token-strip" id="insp-tokens"></div>
+              </div>
+
+              <div class="sub-block">
+                <div class="sub-label">N×N Symmetric Softmax Matrix (Click Cell)</div>
+                <div class="matrix-row">
+                  <canvas id="matrix-canvas" width="168" height="168"></canvas>
+                  <div class="matrix-stats" id="matrix-stats"></div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel-card">
+              <div class="panel-header">
+                <h3>Zero-Shot Prompt Classifier</h3>
+                <span class="tag-pill">Softmax over K Prompts</span>
+              </div>
+              <div id="zs-bars" class="pred-bars"></div>
+              <p class="insight-text" id="zs-insight"></p>
+            </div>
+          </aside>
+        </div>
+      </div>
+    </section>
+
+    <!-- Same Model, Different Pairs Comparison Lab -->
+    <section id="compare" class="section section-alt">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Same CLIP Model, Different Image–Text Pairs</h2>
+            <p>
+              Compare any two pairs from the batch to see how identical frozen CLIP weights (<code>W_I, W_T, τ</code>)
+              route different images and natural language prompts into distinct zero-shot predictions.
+            </p>
+          </div>
+        </div>
+
+        <div class="compare-selectors">
+          <label class="compare-picker">
+            <span>Pair A:</span>
+            <select id="compare-a"></select>
+          </label>
+          <span class="vs-badge">VS</span>
+          <label class="compare-picker">
+            <span>Pair B:</span>
+            <select id="compare-b"></select>
+          </label>
+        </div>
+
+        <div class="compare-grid">
+          <div class="compare-card" id="compare-card-a"></div>
+          <div class="compare-card" id="compare-card-b"></div>
+        </div>
+
+        <div class="callout-strip">
+          <strong>Why Natural Language Supervision Scales (arXiv:2103.00020):</strong> Supervised classifiers predict fixed integer IDs
+          (e.g., 1,000 ImageNet classes) and cannot generalize to unseen categories. CLIP predicts whether an image matches any
+          free-form text prompt—turning classification into open-vocabulary text retrieval.
+        </div>
+      </div>
+    </section>
+
+    <!-- Paper Breakdown -->
+    <section id="paper" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Paper Breakdown: arXiv:2103.00020</h2>
+            <p>Alec Radford, Jong Wook Kim, Chris Hallacy, Aditya Ramesh, Gabriel Goh, Sandhini Agarwal, Girish Sastry, Amanda Askell, Pamela Mishkin, Jack Clark, Gretchen Krueger, Ilya Sutskever (OpenAI)</p>
+          </div>
+        </div>
+
+        <div class="cards-3">
+          <article class="info-card">
+            <div class="card-num">01 · Dual-Encoder Pre-Training</div>
+            <h3>Predicting Which Caption Matches Which Image</h3>
+            <p>
+              Instead of predicting exact caption words autoregressively (which is slow and hard), CLIP uses a contrastive
+              objective on <code>N = 32,768</code> pairs per batch: maximize cosine similarity of the <code>N</code> true pairs and minimize the
+              <code>N² − N</code> false pairings.
+            </p>
+            <div class="eq-box">logits = np.dot(I_e, T_e.T) * np.exp(t)</div>
+          </article>
+
+          <article class="info-card">
+            <div class="card-num">02 · Symmetric Cross-Entropy Loss</div>
+            <h3>Image-to-Text + Text-to-Image Softmax</h3>
+            <p>
+              CLIP applies cross-entropy loss across rows (given image <code>Iᵢ</code>, pick text <code>Tᵢ</code>) and across columns
+              (given text <code>Tⱼ</code>, pick image <code>Iⱼ</code>), then averages both losses. Temperature <code>τ</code> is directly optimized as a log-parameterized scalar.
+            </p>
+            <div class="eq-box">L_CLIP = ½ [ CE(logits, axis=0) + CE(logits, axis=1) ]</div>
+          </article>
+
+          <article class="info-card">
+            <div class="card-num">03 · Zero-Shot Prompt Engineering</div>
+            <h3>Context Disambiguation via 80 Templates</h3>
+            <p>
+              Single words can be ambiguous (e.g. "boxer" = dog breed vs. athlete). Wrapping labels into
+              <code>"a photo of a {label}, a type of pet."</code> and ensembling <strong>80 prompt templates</strong> boosts ImageNet zero-shot accuracy by <strong>+3.5%</strong>.
+            </p>
+            <div class="eq-box">P(y = k | I) = exp(⟨I_e, T_k⟩ / τ) / ∑ⱼ exp(⟨I_e, T_j⟩ / τ)</div>
+          </article>
+        </div>
+
+        <div class="inductive-box">
+          <div>
+            <h3>Robustness to Natural Distribution Shift</h3>
+            <p>
+              While standard ImageNet-trained ResNet-101 models lose up to 45+ points on out-of-distribution datasets like
+              <strong>ImageNet-R</strong> (renditions/art), <strong>ImageNet-Sketch</strong>, and <strong>ObjectNet</strong>,
+              zero-shot CLIP closes the effective robustness gap by up to 75%—proving that natural language supervision avoids
+              brittle dataset-specific shortcuts.
+            </p>
+          </div>
+          <div class="hybrid-note">
+            <h4>Training Recipe &amp; Compute</h4>
+            <p>
+              Trained on <strong>400M WebImageText</strong> pairs for <strong>32 epochs</strong> with AdamW, cosine LR decay,
+              batch size <strong>32,768</strong>, and mixed-precision. <code>ViT-L/14@336px</code> trained on 256 V100 GPUs for 12 days.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Benchmarks -->
+    <section id="benchmarks" class="section section-alt">
+      <div class="container">
+        <div class="tables-grid">
+          <div class="table-card">
+            <h3>Table 1 · CLIP Backbones &amp; ImageNet Zero-Shot</h3>
+            <p class="table-sub">Zero-shot Top-1 accuracy with 80-prompt ensembling on ImageNet-1k (no ImageNet training labels seen).</p>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>CLIP Backbone</th>
+                    <th>Input Res</th>
+                    <th>ImageNet Zero-Shot</th>
+                    <th>Notes</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>ResNet-50</strong></td>
+                    <td>224×224</td>
+                    <td>59.6%</td>
+                    <td>Matches supervised ResNet-50</td>
+                  </tr>
+                  <tr>
+                    <td><strong>ViT-B/32</strong></td>
+                    <td>224×224</td>
+                    <td>63.3%</td>
+                    <td>3× faster than ResNet-50x4</td>
+                  </tr>
+                  <tr>
+                    <td><strong>ViT-B/16</strong></td>
+                    <td>224×224</td>
+                    <td>68.3%</td>
+                    <td>Finer 16×16 patches (+5.0%)</td>
+                  </tr>
+                  <tr>
+                    <td><strong>ViT-L/14</strong></td>
+                    <td>224×224</td>
+                    <td>75.5%</td>
+                    <td>Large 307M Vision Transformer</td>
+                  </tr>
+                  <tr class="highlight-row">
+                    <td><strong>ViT-L/14@336px</strong></td>
+                    <td>336×336</td>
+                    <td><strong>76.2%</strong></td>
+                    <td>Highest zero-shot accuracy in paper</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
+          <div class="table-card">
+            <h3>Table 2 · Distribution Shift Robustness (CLIP vs. Supervised RN101)</h3>
+            <p class="table-sub">Models matched at ~76% ImageNet accuracy evaluated across natural distribution shifts.</p>
+            <div class="table-scroll">
+              <table>
+                <thead>
+                  <tr>
+                    <th>Benchmark</th>
+                    <th>Supervised RN101</th>
+                    <th>Zero-Shot CLIP ViT-L@336</th>
+                    <th>Gain</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr>
+                    <td><strong>ImageNet (Val)</strong></td>
+                    <td>76.2%</td>
+                    <td>76.2%</td>
+                    <td>0.0% (Matched)</td>
+                  </tr>
+                  <tr class="highlight-row">
+                    <td><strong>ImageNet-V2</strong></td>
+                    <td>64.3%</td>
+                    <td><strong>70.1%</strong></td>
+                    <td>+5.8%</td>
+                  </tr>
+                  <tr class="highlight-row">
+                    <td><strong>ImageNet-R (Renditions)</strong></td>
+                    <td>37.7%</td>
+                    <td><strong>88.9%</strong></td>
+                    <td><strong>+51.2%</strong></td>
+                  </tr>
+                  <tr class="highlight-row">
+                    <td><strong>ImageNet-Sketch</strong></td>
+                    <td>25.2%</td>
+                    <td><strong>60.2%</strong></td>
+                    <td><strong>+35.0%</strong></td>
+                  </tr>
+                  <tr class="highlight-row">
+                    <td><strong>ObjectNet</strong></td>
+                    <td>32.6%</td>
+                    <td><strong>72.3%</strong></td>
+                    <td><strong>+39.7%</strong></td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Quiz -->
+    <section id="quiz" class="section">
+      <div class="container">
+        <div class="section-head">
+          <div>
+            <h2>Quick Knowledge Check (arXiv:2103.00020)</h2>
+            <p>Test your understanding of CLIP's contrastive objective, zero-shot prompts, and robustness.</p>
+          </div>
+          <div class="quiz-score" id="quiz-score">Score: 0 / 5</div>
+        </div>
+        <div id="quiz-container" class="quiz-grid"></div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="footer">
+    <div class="container footer-inner">
+      <div>
+        <strong>CLIP 3D Explorer</strong> · Interactive 3D Visual Guide to
+        <a href="https://arxiv.org/pdf/2103.00020" target="_blank" rel="noopener">arXiv:2103.00020</a>
+      </div>
+      <div>
+        Zero-dependency interactive HTML/JS · Works offline &amp; on GitHub Pages
+      </div>
+    </div>
+  </footer>
+
+  <script src="dataset.js"></script>
+  <script src="engine3d.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
